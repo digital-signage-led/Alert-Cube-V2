@@ -8,25 +8,28 @@ import { PlayerPage } from './player/PlayerPage';
 import { DataProvider } from './shared/DataContext';
 import { HomePage } from './shared/HomePage';
 
-function TopNav() {
+function SideNav() {
   return (
-    <header className="topbar">
-      <div className="row">
-        <div className="brand">ALERT CUBE V2</div>
-        <span className="badge">PHASE 01 / 架空データ / mock</span>
+    <aside className="side">
+      <div className="brand">
+        アラートキューブ
+        <small>貸出と表示の管理</small>
       </div>
       <nav className="nav">
         <NavLink to="/" end>
-          入口
+          今日の作業
         </NavLink>
-        <NavLink to="/admin">マスター</NavLink>
+        <NavLink to="/admin" end>
+          在庫
+        </NavLink>
         <NavLink to="/admin/projects">案件</NavLink>
         <NavLink to="/admin/ship">発送・返却</NavLink>
         <NavLink to="/admin/billing">請求</NavLink>
-        <NavLink to="/manage/PJ-9001">顧客編集</NavLink>
-        <NavLink to="/player/AC-9001">プレイヤー</NavLink>
+        <NavLink to="/manage/PJ-9001">現場の表示</NavLink>
+        <NavLink to="/player/AC-9001">見え方</NavLink>
       </nav>
-    </header>
+      <p className="side-note">確認用の画面です。実在の顧客情報は入っていません。</p>
+    </aside>
   );
 }
 
@@ -34,7 +37,7 @@ export function App() {
   return (
     <DataProvider>
       <div className="app-shell">
-        <TopNav />
+        <SideNav />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/admin" element={<AdminDashboardPage />} />
