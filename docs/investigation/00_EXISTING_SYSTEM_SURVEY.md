@@ -215,3 +215,42 @@ scripts/ / styles/  エンジン・警報CSS・フォント
 - `docs/design/01_DETAILED_DESIGN.md` — 詳細設計
 - `docs/plans/02_IMPLEMENTATION_PLAN.md` — 実装計画（PHASE 01–03）
 - `docs/checklists/03_REQUIREMENTS_CHECKLIST.md` — 要件別チェックリスト
+
+---
+
+## 11. 深掘り追記（コード読取・参照専用）
+
+詳細調査: [wbgt-cube本番](a49e49aa-8010-4347-8288-b149ed0ec478)、[alert-cube-candidate](746fc45c-4dc8-4a90-9061-0be9ebbd240f)、[管理プラットフォーム](15098ada-28b2-4ef0-82b1-dc64a962cae8)。既存ファイルは未変更。PHASE 01の実装方針は変更しない。
+
+### 11.1 wbgt-cube（稼働中の表示契約）
+
+- 約60案件フォルダ。共有パッケージはなく、約350–500KBのHTMLを案件ごとに複製。
+- 実機URLは `?layout512=1` / `?native640=1`（または `embed=1`）。高さ128px、4面512×128、5面640×128。
+- WBGTは気温・湿度からの計算禁止。環境省CSVを共有GASで中継。失敗時は偽値を出さず、成功後は `keepLastGood` でグレー固着を避ける。
+- 段階色（維持対象）: ≥31 `#D61914` / ≥28 `#FF7E00` / ≥25 `#FFBE2D` / ≥21 `#FFD92D` / それ未満 `#308DD8`。注意・警戒は黒文字。
+- 多言語は jp / en / id / fil / vn が多い。出典表記は「気象庁・環境省」。
+- `main` へのPushが即本番。V2からは触らない。
+
+### 11.2 alert-cube-candidate（統合候補の実体）
+
+- 実エンジンは `index.html`（約17,000行）。`contents/`・`services/` の多くはスタブ。モジュール化完了とは言えない。
+- 編集UIはない。案件変更は `sites/*.json` のGit更新。
+- 実モジュール例: news、boards、logo-scroll、progress、rain-radar、short-forecast、ssc、hazard/eew。
+- `safety` の rollback は情報スタブ。秘密鍵付き取得は Actions がJSONを置き、ブラウザにキーを置かない。
+- V2はJSONスキーマ・ON/OFF・LED寸法・色契約を継承し、巨大HTMLは取り込まない。
+
+### 11.3 smart-signage-platform / -cube
+
+- ログイン・貸出台帳・請求計算は無い。保存は `localStorage`（`ssp_v1`）。
+- 機器の実行時識別は `device_token`。現場コードは人間用で認証に使わない。
+- cube側のみ: 文言Excel → 下書き → 承認 → 公開、気温テーマ、MOE用GAS。請求・貸出Excelではない。
+- 顧客の直接公開フラグは既定OFF。
+- LED再生HTMLは現場利用に近い。管理アプリはプロトタイプ。V2の貸出・請求は新規。
+
+### 11.4 設計への固定
+
+| 継承する | 取り込まない |
+|---|---|
+| 512/640×128、段階色、フッター `#fff9f0`、気象庁クレジット | wbgt-cubeの案件HTML複製 |
+| コンテンツON/OFF、AC/DM採番、秘密はスナップショット | candidateの17k行HTML |
+| device_tokenは認証、現場コードは表示 | localStorageを本番CMS扱い |
