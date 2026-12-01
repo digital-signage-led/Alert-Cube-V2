@@ -17,11 +17,10 @@ export function ManagePage() {
   const [msg, setMsg] = useState('');
   const [showGuides, setShowGuides] = useState(true);
   const [undoCount, setUndoCount] = useState(0);
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [dragOrder, setDragOrder] = useState<string[] | null>(null);
+  const [lift, setLift] = useState<{ id: string; index: number; dy: number; stride: number } | null>(null);
   const history = useRef<DraftPlaylist[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ id: string; order: string[]; origin: string } | null>(null);
+  const liftRef = useRef<{ id: string; index: number; dy: number; stride: number; pointerY: number; origin: string[] } | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -107,50 +106,44 @@ export function ManagePage() {
   const playing = draft?.items.filter(isEnabled) ?? [];
   const selected = draft?.items.find((i) => i.id === selectedId) ?? playing[0] ?? null;
   const band = wbgtBand(SAMPLE_WBGT);
-  const queueIds = dragOrder ?? playing.map((item) => item.id);
-  const queue = queueIds
-    .map((id) => playing.find((item) => item.id === id))
-    .filter((item): item is ContentItem => Boolean(item));
-
-  function onQueuePointerDown(event: React.PointerEvent<HTMLDivElement>, id: string) {
+  function onQueuePointerDown(event: React.PointerEvent<HTMLDivElement>, id: string, index: number) {
     if (event.button !== 0 || playing.length < 2) return;
-    listRef.current?.setPointerCapture(event.pointerId);
-    const order = playing.map((item) => item.id);
-    dragRef.current = { id, order, origin: order.join('|') };
-    setDragId(id);
-    setDragOrder(order);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const row = event.currentTarget.getBoundingClientRect();
+    const rows = listRef.current?.querySelectorAll<HTMLElement>('[data-queue-id]');
+    const below = rows?.[index + 1]?.getBoundingClientRect().top;
+    const stride = below ? below - row.top : row.height + 8;
+    const next = {
+      id,
+      index,
+      dy: 0,
+      stride,
+      pointerY: event.clientY,
+      origin: playing.map((item) => item.id),
+    };
+    liftRef.current = next;
+    setLift({ id, index, dy: 0, stride });
   }
 
   function onQueuePointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const current = dragRef.current;
-    const list = listRef.current;
-    if (!current || !list) return;
-    const others = current.order.filter((itemId) => itemId !== current.id);
-    let insertAt = others.length;
-    const rows = list.querySelectorAll<HTMLElement>('[data-queue-id]');
-    for (let i = 0; i < others.length; i += 1) {
-      const row = Array.from(rows).find((el) => el.dataset.queueId === others[i]);
-      if (!row) continue;
-      const rect = row.getBoundingClientRect();
-      if (event.clientY < rect.top + rect.height / 2) {
-        insertAt = i;
-        break;
-      }
-    }
-    const next = [...others];
-    next.splice(insertAt, 0, current.id);
-    if (next.join('|') === current.order.join('|')) return;
-    current.order = next;
-    setDragOrder(next);
+    const current = liftRef.current;
+    if (!current) return;
+    current.dy = event.clientY - current.pointerY;
+    setLift({ id: current.id, index: current.index, dy: current.dy, stride: current.stride });
   }
 
   function onQueuePointerUp() {
-    const current = dragRef.current;
-    dragRef.current = null;
-    setDragId(null);
-    setDragOrder(null);
-    if (!current || current.order.join('|') === current.origin) return;
-    applyQueueOrder(current.order);
+    const current = liftRef.current;
+    liftRef.current = null;
+    setLift(null);
+    if (!current || current.stride <= 0) return;
+    const shift = Math.round(current.dy / current.stride);
+    const to = Math.max(0, Math.min(current.origin.length - 1, current.index + shift));
+    if (to === current.index) return;
+    const order = [...current.origin];
+    const [moved] = order.splice(current.index, 1);
+    order.splice(to, 0, moved);
+    applyQueueOrder(order);
   }
 
   return (
@@ -182,7 +175,7 @@ export function ManagePage() {
             aria-label="面境界の表示"
             onClick={() => setShowGuides((value) => !value)}
           >
-            <span className="knob">{showGuides ? '✓' : ''}</span>
+            <span className="knob" />
           </button>
         </div>
         <button
@@ -223,7 +216,7 @@ export function ManagePage() {
                   aria-label={`${item.label}を${on ? 'オフ' : 'オン'}にする`}
                   onClick={() => patchItem(item.id, { enabled: !on })}
                 >
-                  <span className="knob">{on ? '✓' : ''}</span>
+                  <span className="knob" />
                 </button>
               </div>
             );
@@ -272,19 +265,35 @@ export function ManagePage() {
             onPointerUp={onQueuePointerUp}
             onPointerCancel={onQueuePointerUp}
           >
-            {queue.map((item, index) => (
-              <div
-                key={item.id}
-                className={dragId === item.id ? 'queue-row dragging' : 'queue-row'}
-                data-queue-id={item.id}
-                onPointerDown={(event) => onQueuePointerDown(event, item.id)}
-              >
-                <span className="queue-grip" aria-hidden="true" />
-                <span className="queue-label">
-                  {index + 1}. {item.label}（{item.seconds}秒）
-                </span>
-              </div>
-            ))}
+            {playing.map((item, index) => {
+              const target = lift
+                ? Math.max(0, Math.min(playing.length - 1, lift.index + Math.round(lift.dy / lift.stride)))
+                : index;
+              let offset = 0;
+              if (lift && item.id === lift.id) offset = lift.dy;
+              else if (lift && lift.index < target && index > lift.index && index <= target) offset = -lift.stride;
+              else if (lift && target < lift.index && index < lift.index && index >= target) offset = lift.stride;
+              return (
+                <div
+                  key={item.id}
+                  className={lift?.id === item.id ? 'queue-row dragging' : 'queue-row'}
+                  role="button"
+                  aria-label={`${index + 1} ${item.label} をドラッグ`}
+                  data-queue-id={item.id}
+                  style={{
+                    transform: `translateY(${offset}px)`,
+                    zIndex: lift?.id === item.id ? 3 : 1,
+                    transition: lift?.id === item.id ? 'none' : 'transform 140ms ease',
+                  }}
+                  onPointerDown={(event) => onQueuePointerDown(event, item.id, index)}
+                >
+                  <span className="queue-grip" aria-hidden="true" />
+                  <span className="queue-label">
+                    {index + 1}. {item.label}（{item.seconds}秒）
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </section>
 
