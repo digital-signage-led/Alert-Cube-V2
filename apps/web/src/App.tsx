@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminBillingPage } from './admin/BillingPage';
 import { AdminDashboardPage } from './admin/DashboardPage';
+import { AdminProjectsPage } from './admin/ProjectsPage';
 import { AdminShipPage } from './admin/ShipPage';
 import { ManagePage } from './manage/ManagePage';
 import { PlayerPage } from './player/PlayerPage';
@@ -19,6 +20,7 @@ function TopNav() {
           入口
         </NavLink>
         <NavLink to="/admin">マスター</NavLink>
+        <NavLink to="/admin/projects">案件</NavLink>
         <NavLink to="/admin/ship">発送・返却</NavLink>
         <NavLink to="/admin/billing">請求</NavLink>
         <NavLink to="/manage/PJ-9001">顧客編集</NavLink>
@@ -36,6 +38,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route path="/admin/projects" element={<AdminProjectsPage />} />
           <Route path="/admin/ship" element={<AdminShipPage />} />
           <Route path="/admin/billing" element={<AdminBillingPage />} />
           <Route path="/manage/:projectCode" element={<ManagePage />} />

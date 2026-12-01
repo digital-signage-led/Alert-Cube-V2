@@ -92,6 +92,8 @@ export interface ContentItem {
   label: string;
   seconds: number;
   kind: 'standard' | 'custom';
+  /** Omitted means on, so older mock drafts stay valid. */
+  enabled?: boolean;
 }
 
 export interface FolderNode {

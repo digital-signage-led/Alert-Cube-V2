@@ -241,6 +241,31 @@ select {
   border-right: none;
 }
 
+.editor {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(220px, 280px) minmax(280px, 1fr) minmax(180px, 240px);
+  align-items: start;
+}
+
+.item-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.item-row .btn {
+  padding: 6px 8px;
+}
+
+@media (max-width: 900px) {
+  .editor {
+    grid-template-columns: 1fr;
+  }
+}
+
 .timeline {
   display: flex;
   flex-direction: column;

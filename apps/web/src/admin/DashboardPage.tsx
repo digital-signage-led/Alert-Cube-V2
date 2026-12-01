@@ -47,6 +47,9 @@ export function AdminDashboardPage() {
         </div>
       </div>
       <div className="row" style={{ marginBottom: 12 }}>
+        <Link className="btn" to="/admin/projects">
+          案件へ
+        </Link>
         <Link className="btn primary" to="/admin/ship">
           発送・返却へ
         </Link>

@@ -1,5 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { isEnabled, wbgtBand } from '@domain/contents';
 import type { Device, DraftPlaylist } from '@domain/types';
 import { useData } from '../shared/DataContext';
 
@@ -20,7 +21,8 @@ export function PlayerPage() {
     })();
   }, [data, deviceCode]);
 
-  const items = playlist?.items ?? [];
+  const items = (playlist?.items ?? []).filter(isEnabled);
+  const band = wbgtBand(29);
   const current = items[idx] ?? null;
 
   useEffect(() => {
@@ -54,10 +56,9 @@ export function PlayerPage() {
               key={i}
               className="led-face"
               style={{
-                background:
-                  current?.kind === 'standard'
-                    ? 'linear-gradient(180deg,#102418,#0a1014)'
-                    : 'linear-gradient(180deg,#241810,#0a1014)',
+                  background:
+                  current?.id === 'wbgt' || current?.id === 'wbgt-i18n' ? band.bg : '#102018',
+                  color: current?.id === 'wbgt' || current?.id === 'wbgt-i18n' ? band.fg : '#d7efe2',
                 borderRight: '1px solid rgba(255,255,255,0.08)',
               }}
             >

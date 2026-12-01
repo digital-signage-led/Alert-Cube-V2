@@ -7,6 +7,7 @@ import {
   statusAfterReturn,
   statusAfterShip,
 } from '@domain/loan';
+import { STANDARD_CONTENTS } from '@domain/contents';
 import type {
   BillingRule,
   Branch,
@@ -19,7 +20,7 @@ import type {
 } from '@domain/types';
 import type { DashboardStats, DataPort } from './types';
 
-const STORAGE_KEY = 'acv2.phase01.mock.v1';
+const STORAGE_KEY = 'acv2.phase01.mock.v2';
 
 interface Store {
   companies: Company[];
@@ -50,14 +51,17 @@ function defaultDraft(projectId: string, deviceId: string): DraftPlaylist {
     revision: 1,
     publishedRevision: null,
     items: [
-      { id: 'c_clock', label: '時刻', seconds: 8, kind: 'standard' },
-      { id: 'c_wbgt', label: 'WBGT（標準・デザイン固定）', seconds: 12, kind: 'standard' },
-      { id: 'c_forecast', label: '予報', seconds: 10, kind: 'standard' },
-      { id: 'c_custom', label: '現場お知らせ（架空）', seconds: 10, kind: 'custom' },
+      ...STANDARD_CONTENTS.map((item) => ({ ...item })),
+      { id: 'custom-note', label: '現場お知らせ（架空）', seconds: 10, kind: 'custom' as const, enabled: true },
     ],
     folders: [
-      { id: 'f_root', name: '通常配信', parentId: null, itemIds: ['c_clock', 'c_wbgt', 'c_forecast', 'c_custom'] },
-      { id: 'f_am', name: '朝帯', parentId: 'f_root', itemIds: ['c_wbgt', 'c_clock'] },
+      {
+        id: 'f_root',
+        name: '通常配信',
+        parentId: null,
+        itemIds: ['clock', 'observation', 'wbgt', 'forecast', 'custom-note'],
+      },
+      { id: 'f_am', name: '朝帯', parentId: 'f_root', itemIds: ['wbgt', 'clock'] },
     ],
     schedule: [
       {
