@@ -18,8 +18,8 @@ export function AdminDashboardPage() {
 
   return (
     <main className="page">
-      <h1 style={{ marginTop: 0 }}>マスターダッシュボード</h1>
-      <p className="muted">スマホ最短: 検索 → 機器 → 発送/返却。日付初期値は当日（発送画面）。</p>
+      <h1 style={{ marginTop: 0 }}>ダッシュボード</h1>
+      <p className="muted">在庫、貸出、今月の発送と返却です。データは架空です。</p>
       <div className="grid" style={{ margin: '12px 0' }}>
         <div className="card">
           <h3>在庫</h3>
@@ -47,11 +47,8 @@ export function AdminDashboardPage() {
         </div>
       </div>
       <div className="row" style={{ marginBottom: 12 }}>
-        <Link className="btn" to="/admin/projects">
-          案件へ
-        </Link>
-        <Link className="btn primary" to="/admin/ship">
-          発送・返却へ
+        <Link className="btn" to="/admin/devices">
+          機器管理へ
         </Link>
         <Link className="btn" to="/admin/billing">
           請求へ

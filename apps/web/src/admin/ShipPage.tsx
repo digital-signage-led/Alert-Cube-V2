@@ -44,7 +44,7 @@ export function AdminShipPage() {
 
   return (
     <main className="page">
-      <h1 style={{ marginTop: 0 }}>発送・返却</h1>
+      <h1 style={{ marginTop: 0 }}>機器管理</h1>
       <p className="muted">日付は当日初期値。実日付に修正可能。履歴は上書きせず追加（mock）。</p>
 
       <div className="card" style={{ marginBottom: 12 }}>

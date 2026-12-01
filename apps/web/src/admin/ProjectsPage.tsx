@@ -34,7 +34,7 @@ export function AdminProjectsPage() {
 
   return (
     <main className="page">
-      <h1 style={{ marginTop: 0 }}>案件</h1>
+      <h1 style={{ marginTop: 0 }}>案件管理</h1>
       <p className="muted">架空の取引先だけです。番号は再利用しません。顧客URLは案件ごとに別です。</p>
       <div className="field" style={{ maxWidth: 360, marginBottom: 12 }}>
         <label>検索</label>
