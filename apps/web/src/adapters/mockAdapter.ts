@@ -7,7 +7,7 @@ import {
   statusAfterReturn,
   statusAfterShip,
 } from '@domain/loan';
-import { STANDARD_CONTENTS } from '@domain/contents';
+import { STANDARD_CONTENTS, alignCatalog } from '@domain/contents';
 import type {
   BillingRule,
   Branch,
@@ -50,16 +50,13 @@ function defaultDraft(projectId: string, deviceId: string): DraftPlaylist {
     deviceId,
     revision: 1,
     publishedRevision: null,
-    items: [
-      ...STANDARD_CONTENTS.map((item) => ({ ...item })),
-      { id: 'custom-note', label: '現場お知らせ（架空）', seconds: 10, kind: 'custom' as const, enabled: true },
-    ],
+    items: STANDARD_CONTENTS.map((item) => ({ ...item })),
     folders: [
       {
         id: 'f_root',
         name: '通常配信',
         parentId: null,
-        itemIds: ['clock', 'observation', 'wbgt', 'forecast', 'custom-note'],
+        itemIds: ['clock', 'observation', 'wbgt', 'forecast'],
       },
       { id: 'f_am', name: '朝帯', parentId: 'f_root', itemIds: ['wbgt', 'clock'] },
     ],
@@ -292,7 +289,9 @@ export function createMockAdapter(): DataPort {
         s.drafts[key] = defaultDraft(projectId, deviceId);
         saveStore(s);
       }
-      return structuredClone(s.drafts[key]);
+      const draft = structuredClone(s.drafts[key]);
+      draft.items = alignCatalog(draft.items);
+      return draft;
     },
 
     async saveDraft(draft) {

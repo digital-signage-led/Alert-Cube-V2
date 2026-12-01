@@ -199,28 +199,35 @@ export function ManagePage() {
       </div>
 
       <div className="editor">
-        <section className="card">
+        <section className="card content-card">
           <h2>コンテンツ</h2>
-          <p className="muted">デザインと判定閾値は変更できません。</p>
-          {draft?.items.map((item) => {
-            const on = isEnabled(item);
-            return (
-              <div className={selectedId === item.id ? 'switch-row selected' : 'switch-row'} key={item.id}>
-                <button type="button" className="switch-name" onClick={() => setSelectedId(item.id)}>
-                  {item.label}
-                </button>
-                <button
-                  type="button"
-                  className={on ? 'switch on' : 'switch'}
-                  aria-pressed={on}
-                  aria-label={`${item.label}を${on ? 'オフ' : 'オン'}にする`}
-                  onClick={() => patchItem(item.id, { enabled: !on })}
-                >
-                  <span className="knob" />
-                </button>
-              </div>
-            );
-          })}
+          <p className="muted">一覧の完成品です。デザインと判定閾値は変更できません。</p>
+          <div className="content-scroll">
+            {draft?.items.map((item, index) => {
+              const on = isEnabled(item);
+              const previous = draft.items[index - 1];
+              const heading = item.group && item.group !== previous?.group ? item.group : null;
+              return (
+                <div key={item.id}>
+                  {heading && <div className="group-label">{heading}</div>}
+                  <div className={selectedId === item.id ? 'switch-row selected' : 'switch-row'}>
+                    <button type="button" className="switch-name" onClick={() => setSelectedId(item.id)}>
+                      {item.label}
+                    </button>
+                    <button
+                      type="button"
+                      className={on ? 'switch on' : 'switch'}
+                      aria-pressed={on}
+                      aria-label={`${item.label}を${on ? 'オフ' : 'オン'}にする`}
+                      onClick={() => patchItem(item.id, { enabled: !on })}
+                    >
+                      <span className="knob" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
 
         <section className="card">

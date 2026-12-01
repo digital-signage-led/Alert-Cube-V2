@@ -201,6 +201,23 @@ select {
   color: #fff;
 }
 
+.content-card {
+  min-width: 0;
+}
+
+.content-scroll {
+  max-height: calc(100vh - 240px);
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.group-label {
+  margin: 14px 4px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5f6368;
+}
+
 .switch-row {
   width: 100%;
   display: flex;

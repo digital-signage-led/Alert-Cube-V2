@@ -94,6 +94,8 @@ export interface ContentItem {
   kind: 'standard' | 'custom';
   /** Omitted means on, so older mock drafts stay valid. */
   enabled?: boolean;
+  /** Catalog section from the content list. */
+  group?: string;
 }
 
 export interface FolderNode {
