@@ -52,31 +52,32 @@ function defaultDraft(projectId: string, deviceId: string): DraftPlaylist {
     publishedRevision: null,
     items: STANDARD_CONTENTS.map((item) => ({ ...item })),
     folders: [
-      {
-        id: 'f_root',
-        name: '通常配信',
-        parentId: null,
-        itemIds: ['clock', 'observation', 'wbgt', 'forecast'],
-      },
-      { id: 'f_am', name: '朝帯', parentId: 'f_root', itemIds: ['wbgt', 'clock'] },
+      { id: 'f_normal', name: '通常配信', parentId: null, color: '#3d7ee0', itemIds: ['clock', 'observation', 'wbgt', 'forecast'] },
+      { id: 'f_tue', name: '火曜日専用', parentId: null, color: '#c9893a', itemIds: ['wbgt', 'clock'] },
+      { id: 'f_holiday', name: '休日配信', parentId: null, color: '#2f9e6b', itemIds: ['clock', 'forecast'] },
+      { id: 'f_safety', name: '安全大会', parentId: null, color: '#e0b15a', itemIds: ['safety-first'] },
+      { id: 'f_night', name: '夜間の配信', parentId: null, color: '#6e7c99', itemIds: ['clock'] },
+      { id: 'f_morning', name: '朝の配信', parentId: null, color: '#3d8ebf', itemIds: ['wbgt', 'clock'] },
+      { id: 'f_am', name: '午前の配信', parentId: null, color: '#2f8f78', itemIds: ['observation', 'forecast'] },
+      { id: 'f_lunch', name: '昼休憩', parentId: null, color: '#c4a15a', itemIds: ['clock'] },
+      { id: 'f_pm', name: '午後の配信', parentId: null, color: '#2f8f78', itemIds: ['observation', 'wbgt'] },
+      { id: 'f_evening', name: '夕方の配信', parentId: null, color: '#c47b4a', itemIds: ['forecast', 'clock'] },
     ],
     schedule: [
-      {
-        id: 'sch_default',
-        folderId: 'f_root',
-        priority: 6,
-        kind: 'default',
-        startHm: '00:00',
-        endHm: '24:00',
-      },
-      {
-        id: 'sch_morning',
-        folderId: 'f_am',
-        priority: 5,
-        kind: 'daily',
-        startHm: '07:00',
-        endHm: '09:00',
-      },
+      { id: 'w1', folderId: 'f_normal', priority: 4, kind: 'weekday', weekdays: [1], startHm: '07:00', endHm: '18:00', layer: 'week' },
+      { id: 'w2', folderId: 'f_tue', priority: 4, kind: 'weekday', weekdays: [2], startHm: '07:00', endHm: '18:00', layer: 'week' },
+      { id: 'w3', folderId: 'f_normal', priority: 4, kind: 'weekday', weekdays: [3], startHm: '07:00', endHm: '18:00', layer: 'week' },
+      { id: 'w4', folderId: 'f_normal', priority: 4, kind: 'weekday', weekdays: [4], startHm: '07:00', endHm: '18:00', layer: 'week' },
+      { id: 'w5', folderId: 'f_normal', priority: 4, kind: 'weekday', weekdays: [5], startHm: '07:00', endHm: '18:00', layer: 'week' },
+      { id: 'w6', folderId: 'f_holiday', priority: 4, kind: 'weekday', weekdays: [6], startHm: '07:00', endHm: '18:00', layer: 'week' },
+      { id: 'w0', folderId: 'f_holiday', priority: 4, kind: 'weekday', weekdays: [0], startHm: '07:00', endHm: '18:00', layer: 'week' },
+      { id: 't1', folderId: 'f_night', priority: 4, kind: 'weekday', weekdays: [2], startHm: '00:00', endHm: '06:00', layer: 'day' },
+      { id: 't2', folderId: 'f_morning', priority: 4, kind: 'weekday', weekdays: [2], startHm: '06:00', endHm: '08:00', layer: 'day' },
+      { id: 't3', folderId: 'f_am', priority: 4, kind: 'weekday', weekdays: [2], startHm: '08:00', endHm: '12:00', layer: 'day' },
+      { id: 't4', folderId: 'f_lunch', priority: 4, kind: 'weekday', weekdays: [2], startHm: '12:00', endHm: '13:00', layer: 'day' },
+      { id: 't5', folderId: 'f_pm', priority: 4, kind: 'weekday', weekdays: [2], startHm: '13:00', endHm: '17:00', layer: 'day' },
+      { id: 't6', folderId: 'f_evening', priority: 4, kind: 'weekday', weekdays: [2], startHm: '17:00', endHm: '18:00', layer: 'day' },
+      { id: 't7', folderId: 'f_night', priority: 4, kind: 'weekday', weekdays: [2], startHm: '18:00', endHm: '24:00', layer: 'day' },
     ],
   };
 }
@@ -291,6 +292,11 @@ export function createMockAdapter(): DataPort {
       }
       const draft = structuredClone(s.drafts[key]);
       draft.items = alignCatalog(draft.items);
+      if (!draft.schedule.some((block) => block.weekdays && block.weekdays.length > 0)) {
+        const sample = defaultDraft(projectId, deviceId);
+        draft.folders = sample.folders;
+        draft.schedule = sample.schedule;
+      }
       return draft;
     },
 

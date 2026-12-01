@@ -1,8 +1,9 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { isEnabled, wbgtBand } from '@domain/contents';
-import type { ContentItem, Device, DraftPlaylist, Project, ScheduleBlock } from '@domain/types';
+import type { ContentItem, Device, DraftPlaylist, Project } from '@domain/types';
 import { useData } from '../shared/DataContext';
+import { WeekBoard } from './WeekBoard';
 
 const SAMPLE_WBGT = 29;
 
@@ -83,13 +84,27 @@ export function ManagePage() {
     commit(next, '表示順を変更しました');
   }
 
-  function patchSchedule(id: string, patch: Partial<ScheduleBlock>) {
+  function placeOnDay(folderId: string, weekday: number) {
     if (!draft) return;
+    const exists = draft.schedule.some(
+      (b) => b.layer !== 'day' && b.folderId === folderId && b.weekdays?.includes(weekday),
+    );
+    if (exists) {
+      setMsg('その曜日には、すでに同じフォルダーがあります');
+      return;
+    }
     const next = structuredClone(draft);
-    const block = next.schedule.find((b) => b.id === id);
-    if (!block) return;
-    Object.assign(block, patch);
-    commit(next, '時間帯を変更しました（終了時刻は含みません）');
+    next.schedule.push({
+      id: `sch_${Date.now()}`,
+      folderId,
+      priority: 4,
+      kind: 'weekday',
+      weekdays: [weekday],
+      startHm: '07:00',
+      endHm: '18:00',
+      layer: 'week',
+    });
+    commit(next, 'フォルダーを曜日に配置しました');
   }
 
   if (!project) {
@@ -328,24 +343,10 @@ export function ManagePage() {
         </section>
       </div>
 
-      <section className="card" style={{ marginTop: 12 }}>
-        <h2>時間帯</h2>
-        <p className="muted">開始を含み、終了は含みません。上位の優先が先に表示されます。</p>
-        <div className="timeline">
-          {draft?.schedule.map((block) => (
-            <div className="block" key={block.id}>
-              <strong>優先{block.priority}</strong>
-              <span>
-                {block.kind} / {block.folderId}
-              </span>
-              <span className="row">
-                <input type="time" value={block.startHm === '24:00' ? '00:00' : block.startHm} onChange={(e) => patchSchedule(block.id, { startHm: e.target.value })} />
-                <span>から</span>
-                <input type="time" value={block.endHm === '24:00' ? '00:00' : block.endHm} onChange={(e) => patchSchedule(block.id, { endHm: e.target.value || '24:00' })} />
-              </span>
-            </div>
-          ))}
-        </div>
+      <section className="card week-card" style={{ marginTop: 12 }}>
+        <h2>週間配信</h2>
+        <p className="muted">フォルダー単位で曜日に置きます。中身を1件ずつ登録し直す必要はありません。</p>
+        {draft && <WeekBoard draft={draft} onPlace={placeOnDay} />}
         <div className="row" style={{ marginTop: 12 }}>
           <button
             type="button"

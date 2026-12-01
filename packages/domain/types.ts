@@ -103,6 +103,7 @@ export interface FolderNode {
   name: string;
   parentId: string | null;
   itemIds: string[];
+  color?: string;
 }
 
 export interface ScheduleBlock {
@@ -115,6 +116,8 @@ export interface ScheduleBlock {
   endHm: string; // HH:mm exclusive (recommended)
   dateFrom?: string;
   dateTo?: string;
+  /** week = 週間の帯。day = その曜日を開いたときの時間帯。 */
+  layer?: 'week' | 'day';
 }
 
 export interface DraftPlaylist {
