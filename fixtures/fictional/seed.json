@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "note": "FICTIONAL ONLY — no real customers, invoices, or secrets",
+    "phase": "PHASE01"
+  },
+  "companies": [
+    {
+      "id": "co_demo_01",
+      "code": "CL-9001",
+      "name": "架空建設株式会社"
+    },
+    {
+      "id": "co_demo_02",
+      "code": "CL-9002",
+      "name": "サンプル工務店"
+    }
+  ],
+  "branches": [
+    {
+      "id": "br_demo_01",
+      "code": "BR-9001",
+      "companyId": "co_demo_01",
+      "name": "架空・大阪営業所"
+    },
+    {
+      "id": "br_demo_02",
+      "code": "BR-9002",
+      "companyId": "co_demo_02",
+      "name": "サンプル・名古屋営業所"
+    }
+  ],
+  "projects": [
+    {
+      "id": "pj_demo_01",
+      "code": "PJ-9001",
+      "companyId": "co_demo_01",
+      "branchId": "br_demo_01",
+      "name": "架空タワー新築工事",
+      "siteName": "大阪市架空区サンプル1-1",
+      "address": "大阪府大阪市架空区サンプル1-1",
+      "regionLabel": "大阪市",
+      "lifecycle": "active",
+      "manageTokenHint": "demo-token-pj9001-not-secret"
+    },
+    {
+      "id": "pj_demo_02",
+      "code": "PJ-9002",
+      "companyId": "co_demo_02",
+      "branchId": "br_demo_02",
+      "name": "架空橋梁補修",
+      "siteName": "名古屋市架空町2-2",
+      "address": "愛知県名古屋市架空町2-2",
+      "regionLabel": "名古屋市",
+      "lifecycle": "active",
+      "manageTokenHint": "demo-token-pj9002-not-secret"
+    }
+  ],
+  "devices": [
+    {
+      "id": "dev_demo_01",
+      "code": "AC-9001",
+      "model": "AlertCube-4F",
+      "faces": 4,
+      "resolution": "512x128",
+      "wifiLabel": "WIFI-DEMO-01",
+      "status": "on_loan",
+      "playerPath": "/player/AC-9001"
+    },
+    {
+      "id": "dev_demo_02",
+      "code": "AC-9002",
+      "model": "AlertCube-5F",
+      "faces": 5,
+      "resolution": "640x128",
+      "wifiLabel": "WIFI-DEMO-02",
+      "status": "in_stock",
+      "playerPath": "/player/AC-9002"
+    },
+    {
+      "id": "dev_demo_03",
+      "code": "AC-9003",
+      "model": "AlertCube-4F",
+      "faces": 4,
+      "resolution": "512x128",
+      "wifiLabel": "WIFI-DEMO-03",
+      "status": "unavailable",
+      "playerPath": "/player/AC-9003"
+    }
+  ],
+  "loans": [
+    {
+      "id": "loan_demo_01",
+      "projectId": "pj_demo_01",
+      "deviceId": "dev_demo_01",
+      "shippedAt": "2026-11-10",
+      "useStartAt": "2026-11-11",
+      "returnDueAt": "2026-12-20",
+      "returnedAt": null,
+      "billingStartAt": "2026-11-10",
+      "billingEndAt": null,
+      "active": true
+    }
+  ],
+  "billingRules": [
+    {
+      "id": "bill_rule_demo_01",
+      "companyId": "co_demo_01",
+      "monthlyYen": 30000,
+      "dayCountMode": "calendar",
+      "fixedDays": 30,
+      "includeStart": true,
+      "includeEnd": true,
+      "taxNote": "税区分は未確定（表示のみ）",
+      "confirmed": false
+    }
+  ]
+}

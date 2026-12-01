@@ -1,0 +1,15 @@
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.DS_Store
+*.local
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Existing production clones — local read-only only. Never publish.
+_reference/**
+!_reference/README-READ-ONLY.md
