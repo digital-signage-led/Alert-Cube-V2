@@ -17,7 +17,11 @@ export function ManagePage() {
   const [msg, setMsg] = useState('');
   const [showGuides, setShowGuides] = useState(true);
   const [undoCount, setUndoCount] = useState(0);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dragOrder, setDragOrder] = useState<string[] | null>(null);
   const history = useRef<DraftPlaylist[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ id: string; order: string[]; origin: string } | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -67,17 +71,16 @@ export function ManagePage() {
     commit(next, '下書きを更新しました（未公開）');
   }
 
-  function move(id: string, dir: -1 | 1) {
+  function applyQueueOrder(order: string[]) {
     if (!draft) return;
     const next = structuredClone(draft);
-    const enabled = next.items.filter(isEnabled);
-    const index = enabled.findIndex((i) => i.id === id);
-    const swap = index + dir;
-    if (index < 0 || swap < 0 || swap >= enabled.length) return;
-    const a = next.items.findIndex((i) => i.id === enabled[index].id);
-    const b = next.items.findIndex((i) => i.id === enabled[swap].id);
-    const [row] = next.items.splice(a, 1);
-    next.items.splice(b, 0, row);
+    const byId = new Map(next.items.map((item) => [item.id, item]));
+    let cursor = 0;
+    next.items = next.items.map((item) => {
+      if (!isEnabled(item)) return item;
+      const id = order[cursor++];
+      return byId.get(id) ?? item;
+    });
     commit(next, '表示順を変更しました');
   }
 
@@ -104,6 +107,51 @@ export function ManagePage() {
   const playing = draft?.items.filter(isEnabled) ?? [];
   const selected = draft?.items.find((i) => i.id === selectedId) ?? playing[0] ?? null;
   const band = wbgtBand(SAMPLE_WBGT);
+  const queueIds = dragOrder ?? playing.map((item) => item.id);
+  const queue = queueIds
+    .map((id) => playing.find((item) => item.id === id))
+    .filter((item): item is ContentItem => Boolean(item));
+
+  function onQueuePointerDown(event: React.PointerEvent<HTMLDivElement>, id: string) {
+    if (event.button !== 0 || playing.length < 2) return;
+    listRef.current?.setPointerCapture(event.pointerId);
+    const order = playing.map((item) => item.id);
+    dragRef.current = { id, order, origin: order.join('|') };
+    setDragId(id);
+    setDragOrder(order);
+  }
+
+  function onQueuePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const current = dragRef.current;
+    const list = listRef.current;
+    if (!current || !list) return;
+    const others = current.order.filter((itemId) => itemId !== current.id);
+    let insertAt = others.length;
+    const rows = list.querySelectorAll<HTMLElement>('[data-queue-id]');
+    for (let i = 0; i < others.length; i += 1) {
+      const row = Array.from(rows).find((el) => el.dataset.queueId === others[i]);
+      if (!row) continue;
+      const rect = row.getBoundingClientRect();
+      if (event.clientY < rect.top + rect.height / 2) {
+        insertAt = i;
+        break;
+      }
+    }
+    const next = [...others];
+    next.splice(insertAt, 0, current.id);
+    if (next.join('|') === current.order.join('|')) return;
+    current.order = next;
+    setDragOrder(next);
+  }
+
+  function onQueuePointerUp() {
+    const current = dragRef.current;
+    dragRef.current = null;
+    setDragId(null);
+    setDragOrder(null);
+    if (!current || current.order.join('|') === current.origin) return;
+    applyQueueOrder(current.order);
+  }
 
   return (
     <main className="page">
@@ -125,10 +173,18 @@ export function ManagePage() {
             ))}
           </select>
         </div>
-        <label className="row" style={{ fontSize: 13 }}>
-          <input type="checkbox" checked={showGuides} onChange={(e) => setShowGuides(e.target.checked)} />
-          面境界
-        </label>
+        <div className="switch-row" style={{ width: 'auto', marginBottom: 0 }}>
+          <span>面境界</span>
+          <button
+            type="button"
+            className={showGuides ? 'switch on' : 'switch'}
+            aria-pressed={showGuides}
+            aria-label="面境界の表示"
+            onClick={() => setShowGuides((value) => !value)}
+          >
+            <span className="knob">{showGuides ? '✓' : ''}</span>
+          </button>
+        </div>
         <button
           type="button"
           className="btn"
@@ -153,21 +209,25 @@ export function ManagePage() {
         <section className="card">
           <h2>コンテンツ</h2>
           <p className="muted">デザインと判定閾値は変更できません。</p>
-          {draft?.items.map((item) => (
-            <div className="item-row" key={item.id}>
-              <button type="button" className={selectedId === item.id ? 'btn primary' : 'btn'} onClick={() => setSelectedId(item.id)}>
-                {item.label}
-              </button>
-              <label className="muted">
-                <input
-                  type="checkbox"
-                  checked={isEnabled(item)}
-                  onChange={(e) => patchItem(item.id, { enabled: e.target.checked })}
-                />{' '}
-                ON
-              </label>
-            </div>
-          ))}
+          {draft?.items.map((item) => {
+            const on = isEnabled(item);
+            return (
+              <div className={selectedId === item.id ? 'switch-row selected' : 'switch-row'} key={item.id}>
+                <button type="button" className="switch-name" onClick={() => setSelectedId(item.id)}>
+                  {item.label}
+                </button>
+                <button
+                  type="button"
+                  className={on ? 'switch on' : 'switch'}
+                  aria-pressed={on}
+                  aria-label={`${item.label}を${on ? 'オフ' : 'オン'}にする`}
+                  onClick={() => patchItem(item.id, { enabled: !on })}
+                >
+                  <span className="knob">{on ? '✓' : ''}</span>
+                </button>
+              </div>
+            );
+          })}
         </section>
 
         <section className="card">
@@ -204,19 +264,28 @@ export function ManagePage() {
           </div>
           <p className="muted">実表示 {width}×128。WBGT色は稼働中キューブと同じ段階色です。数値は架空です。</p>
           <h3>公開キュー</h3>
-          {playing.map((item, index) => (
-            <div className="item-row" key={item.id}>
-              <span>
-                {index + 1}. {item.label}（{item.seconds}秒）
-              </span>
-              <button type="button" className="btn" onClick={() => move(item.id, -1)}>
-                上へ
-              </button>
-              <button type="button" className="btn" onClick={() => move(item.id, 1)}>
-                下へ
-              </button>
-            </div>
-          ))}
+          <p className="muted">行をつかんでドラッグすると、順番が入れ替わります。</p>
+          <div
+            className="queue-list"
+            ref={listRef}
+            onPointerMove={onQueuePointerMove}
+            onPointerUp={onQueuePointerUp}
+            onPointerCancel={onQueuePointerUp}
+          >
+            {queue.map((item, index) => (
+              <div
+                key={item.id}
+                className={dragId === item.id ? 'queue-row dragging' : 'queue-row'}
+                data-queue-id={item.id}
+                onPointerDown={(event) => onQueuePointerDown(event, item.id)}
+              >
+                <span className="queue-grip" aria-hidden="true" />
+                <span className="queue-label">
+                  {index + 1}. {item.label}（{item.seconds}秒）
+                </span>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="card">
