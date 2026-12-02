@@ -1,27 +1,89 @@
 import { useEffect, useState } from 'react';
+import { LedPreview } from '../shared/LedPreview';
 import { Link } from 'react-router-dom';
 import { STANDARD_CONTENTS } from '@domain/contents';
 import type { Branch, Company, Device, Loan, Project } from '@domain/types';
 import { useData } from '../shared/DataContext';
+import { manageHref } from '../shared/links';
 
 export function CustomersPage() {
   const data = useData();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [companyName, setCompanyName] = useState('');
+  const [companyId, setCompanyId] = useState('');
+  const [branchName, setBranchName] = useState('');
+  const [msg, setMsg] = useState('');
+
+  async function reload() {
+    const nextCompanies = await data.listCompanies();
+    setCompanies(nextCompanies);
+    setBranches(await data.listBranches());
+    setProjects(await data.listProjects());
+    setCompanyId((current) => current || nextCompanies[0]?.id || '');
+  }
 
   useEffect(() => {
-    void (async () => {
-      setCompanies(await data.listCompanies());
-      setBranches(await data.listBranches());
-      setProjects(await data.listProjects());
-    })();
+    void reload();
   }, [data]);
 
   return (
     <main className="page">
       <h1>顧客管理</h1>
-      <p className="muted">レンタル会社、営業所、ゼネコンは架空データです。請求条件は未確定です。</p>
+      <p className="muted">この公開ページの会社名は架空です。番号は一度使ったら再利用しません。</p>
+      <div className="card">
+        <div className="row">
+          <div className="field">
+            <label>会社名</label>
+            <input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="架空の会社名" />
+          </div>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={!companyName.trim()}
+            onClick={async () => {
+              const created = await data.createCompany(companyName.trim());
+              setCompanyName('');
+              setCompanyId(created.id);
+              setMsg(`${created.code} を登録しました`);
+              await reload();
+            }}
+          >
+            会社を追加
+          </button>
+        </div>
+        <div className="row">
+          <div className="field">
+            <label>営業所の会社</label>
+            <select value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
+              {companies.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label>営業所名</label>
+            <input value={branchName} onChange={(e) => setBranchName(e.target.value)} placeholder="架空の営業所" />
+          </div>
+          <button
+            type="button"
+            className="btn"
+            disabled={!companyId || !branchName.trim()}
+            onClick={async () => {
+              const created = await data.createBranch(companyId, branchName.trim());
+              setBranchName('');
+              setMsg(`${created.code} を登録しました`);
+              await reload();
+            }}
+          >
+            営業所を追加
+          </button>
+        </div>
+        {msg && <p className="muted">{msg}</p>}
+      </div>
       <p>
         <Link to="/admin/billing">請求の集計を開く</Link>
       </p>
@@ -57,12 +119,21 @@ export function CustomersPage() {
 }
 
 export function ContentsAdminPage() {
+  const [selected, setSelected] = useState('wbgt');
   let previous = '';
+  const current = STANDARD_CONTENTS.find((item) => item.id === selected) ?? STANDARD_CONTENTS[0];
   return (
     <main className="page">
       <h1>コンテンツ管理</h1>
       <p className="muted">共通の完成品です。案件ごとのオンオフは現場の表示で変えます。デザインと閾値はここでは変えません。</p>
-      <div className="card">
+      <div className="card preview-dock">
+        <h2>読み込みプレビュー</h2>
+        <p className="muted">
+          {current.label}。実寸 512×128 の4面です。数字は架空です。WBGTの色は稼働中と同じ段階色です。
+        </p>
+        <LedPreview contentId={current.id} />
+      </div>
+      <div className="card catalog-scroll">
         <table className="table">
           <thead>
             <tr>
@@ -76,7 +147,11 @@ export function ContentsAdminPage() {
               const showGroup = item.group !== previous;
               previous = item.group ?? '';
               return (
-                <tr key={item.id}>
+                <tr
+                  key={item.id}
+                  className={item.id === current.id ? 'pick row-selected' : 'pick'}
+                  onClick={() => setSelected(item.id)}
+                >
                   <td>{showGroup ? item.group : ''}</td>
                   <td>{item.label}</td>
                   <td>{item.enabled === false ? 'オフ' : 'オン'}</td>
@@ -123,7 +198,11 @@ export function UrlsPage() {
                 <td>{project.code}</td>
                 <td>編集用</td>
                 <td>
-                  <Link to={`/manage/${project.code}`}>/manage/{project.code}</Link>
+                  {manageHref(project) ? (
+                    <Link to={manageHref(project)}>{manageHref(project)}</Link>
+                  ) : (
+                    <span className="muted">失効</span>
+                  )}
                 </td>
               </tr>
             ))}

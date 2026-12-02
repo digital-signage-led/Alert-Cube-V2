@@ -33,7 +33,8 @@ export interface Project {
   address: string;
   regionLabel: string;
   lifecycle: ProjectLifecycle;
-  manageTokenHint: string; // fictional display only in PHASE01
+  /** Customer link secret. Empty after the project ends. Browser check only in PHASE01. */
+  manageTokenHint: string;
 }
 
 export interface Device {
@@ -71,6 +72,8 @@ export interface BillingRule {
   includeEnd: boolean;
   taxNote: string; // display only; formal tax OPEN
   confirmed: boolean; // false = provisional / do not finalize invoices
+  /** Day of month, or end of month. Missing means end of month. */
+  closeDay?: number | 'eom';
 }
 
 export interface InvoiceLineDraft {
@@ -128,4 +131,6 @@ export interface DraftPlaylist {
   items: ContentItem[];
   schedule: ScheduleBlock[];
   publishedRevision: number | null;
+  /** 気象観測で出す面。未設定は9項目すべて。 */
+  observationIds?: string[];
 }

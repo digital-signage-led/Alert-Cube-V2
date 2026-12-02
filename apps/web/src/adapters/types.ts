@@ -26,6 +26,16 @@ export interface DataPort {
   listDevices(): Promise<Device[]>;
   listLoans(): Promise<Loan[]>;
   listBillingRules(): Promise<BillingRule[]>;
+  createCompany(name: string): Promise<Company>;
+  createBranch(companyId: string, name: string): Promise<Branch>;
+  createProject(input: {
+    companyId: string;
+    branchId: string;
+    name: string;
+    siteName: string;
+  }): Promise<Project>;
+  duplicateProject(projectId: string): Promise<Project>;
+  endProject(projectId: string): Promise<{ ok: boolean; message: string }>;
   getDashboard(): Promise<DashboardStats>;
   shipDevice(deviceId: string, projectId: string, shippedAt: string): Promise<{ ok: boolean; message: string }>;
   returnDevice(loanId: string, returnedAt: string): Promise<{ ok: boolean; message: string }>;

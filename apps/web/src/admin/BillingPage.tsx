@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
-import { specSampleNovember } from '@domain/billing';
-import type { Device, InvoiceLineDraft, Project } from '@domain/types';
+import { closeDayLabel, specSampleNovember } from '@domain/billing';
+import type { BillingRule, Company, Device, InvoiceLineDraft, Project } from '@domain/types';
 import { useData } from '../shared/DataContext';
 
 export function AdminBillingPage() {
@@ -12,6 +12,8 @@ export function AdminBillingPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
   const [confirmMsg, setConfirmMsg] = useState('');
+  const [rules, setRules] = useState<BillingRule[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const sample = specSampleNovember();
 
   useEffect(() => {
@@ -19,6 +21,8 @@ export function AdminBillingPage() {
       setLines(await data.previewInvoiceLines(year, month));
       setProjects(await data.listProjects());
       setDevices(await data.listDevices());
+      setRules(await data.listBillingRules());
+      setCompanies(await data.listCompanies());
     })();
   }, [data, year, month]);
 
@@ -56,7 +60,11 @@ export function AdminBillingPage() {
     <main className="page">
       <h1 style={{ marginTop: 0 }}>請求（集計プレビュー）</h1>
       <div className="banner-warn">
-        計算機能は実装していますが、正式契約条件は未確定です。契約未設定／未確定の行は確定できません（BILL-02）。
+        締め日で期間を切っています。単価・税・端数は未確定のため、確定はできません。公開ページの会社名は架空です。
+        {rules.map((rule) => {
+          const company = companies.find((item) => item.id === rule.companyId);
+          return ` ${company?.name ?? rule.companyId}は${closeDayLabel(rule.closeDay)}。`;
+        })}
         サンプル検証: 30,000円・11/10–25両端含む・除数30日 → {sample.days}日 / {sample.amountYen}円。
       </div>
       <div className="row" style={{ marginBottom: 12 }}>

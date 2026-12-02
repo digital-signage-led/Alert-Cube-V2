@@ -11,8 +11,6 @@ const DAYS = [
   { n: 0, label: '日' },
 ];
 
-const SOURCES = ['f_normal', 'f_tue', 'f_holiday', 'f_safety'];
-
 function minutes(hm: string) {
   if (hm === '24:00') return 24 * 60;
   const [h, m] = hm.split(':').map(Number);
@@ -85,7 +83,7 @@ export function WeekBoard({
     );
   }
 
-  const sources = draft.folders.filter((f) => SOURCES.includes(f.id));
+  const sources = draft.folders.filter((folder) => folder.parentId == null);
 
   return (
     <div className="week-board">

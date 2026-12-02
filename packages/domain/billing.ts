@@ -75,6 +75,43 @@ export function prorate(input: ProrationInput): ProrationResult {
   };
 }
 
+export type CloseDay = number | 'eom';
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function lastDayOf(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/** Billing window for a closing month. Day 20 means the 21st of the previous month through the 20th. */
+export function billingWindow(
+  year: number,
+  month: number,
+  close: CloseDay,
+): { start: string; end: string } {
+  if (close === 'eom') {
+    return {
+      start: `${year}-${pad2(month)}-01`,
+      end: `${year}-${pad2(month)}-${pad2(lastDayOf(year, month))}`,
+    };
+  }
+  const day = Math.min(Math.max(close, 1), 27);
+  const prevMonth = month === 1 ? 12 : month - 1;
+  const prevYear = month === 1 ? year - 1 : year;
+  const startDay = Math.min(day + 1, lastDayOf(prevYear, prevMonth));
+  return {
+    start: `${prevYear}-${pad2(prevMonth)}-${pad2(startDay)}`,
+    end: `${year}-${pad2(month)}-${pad2(day)}`,
+  };
+}
+
+export function closeDayLabel(close: CloseDay | undefined): string {
+  if (close == null || close === 'eom') return '毎月末日';
+  return `毎月${close}日`;
+}
+
 /** Spec sample: Nov 10–25 inclusive, 30 calendar days, 30000 → 16000 */
 export function specSampleNovember(): ProrationResult {
   return prorate({

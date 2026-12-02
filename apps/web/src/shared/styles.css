@@ -132,6 +132,28 @@ select {
   width: 100%;
 }
 
+.preview-dock {
+  position: sticky;
+  top: 8px;
+  z-index: 4;
+  margin-bottom: 12px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(32, 33, 36, 0.08);
+}
+
+.catalog-scroll {
+  max-height: calc(100vh - 420px);
+  min-height: 220px;
+  overflow: auto;
+}
+
+.catalog-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+}
+
 .page h1 {
   margin: 0 0 6px;
   font-size: 28px;
@@ -264,6 +286,24 @@ select {
   background: #f8fbff;
 }
 
+.state-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: #fff;
+}
+
+.state-row.selected {
+  background: #e7f1fb;
+}
+
 .switch-name {
   border: 0;
   background: transparent;
@@ -282,6 +322,7 @@ select {
   position: relative;
   cursor: pointer;
   flex: none;
+  padding: 0;
 }
 
 .switch.on {
@@ -296,11 +337,6 @@ select {
   height: 26px;
   border-radius: 50%;
   background: #fff;
-  color: #1a73e8;
-  display: grid;
-  place-items: center;
-  font-size: 14px;
-  font-weight: 700;
 }
 
 .switch.on .knob {
@@ -392,6 +428,83 @@ select {
 
 .led-face:last-child {
   border-right: none;
+}
+
+.led-fit {
+  width: 100%;
+  max-width: 1024px;
+}
+
+.led-fit-space {
+  position: relative;
+}
+
+.led-flat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  overflow: hidden;
+}
+
+.led-real {
+  height: 128px;
+}
+
+.led-panel {
+  width: 128px;
+  height: 128px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.led-kicker {
+  height: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.led-val {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.led-val small {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.led-foot {
+  height: 26px;
+  background: #fff9f0;
+  color: #222;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.row-selected td {
+  background: #e7f1fb;
+}
+
+tr.pick {
+  cursor: pointer;
 }
 
 .editor {
@@ -731,6 +844,14 @@ select {
 
   .page {
     padding: 16px;
+  }
+
+  .preview-dock {
+    top: 88px;
+  }
+
+  .catalog-scroll .table {
+    display: table;
   }
 
   .work {

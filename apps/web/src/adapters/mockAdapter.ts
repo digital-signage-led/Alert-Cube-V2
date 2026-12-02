@@ -1,5 +1,5 @@
 ﻿import seed from '@fixtures/fictional/seed.json';
-import { prorate } from '@domain/billing';
+import { billingWindow, prorate, type CloseDay } from '@domain/billing';
 import {
   canReturn,
   canShip,
@@ -7,7 +7,7 @@ import {
   statusAfterReturn,
   statusAfterShip,
 } from '@domain/loan';
-import { STANDARD_CONTENTS, alignCatalog } from '@domain/contents';
+import { STANDARD_CONTENTS, alignCatalog, normalizeObservationIds } from '@domain/contents';
 import type {
   BillingRule,
   Branch,
@@ -32,6 +32,25 @@ interface Store {
   drafts: Record<string, DraftPlaylist>;
 }
 
+function nextCode(prefix: string, codes: string[]): string {
+  let max = 9000;
+  for (const code of codes) {
+    const n = Number(code.slice(prefix.length + 1));
+    if (Number.isInteger(n) && n > max) max = n;
+  }
+  return `${prefix}-${max + 1}`;
+}
+
+function newToken(): string {
+  const bytes = new Uint8Array(18);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function asCloseDay(value: BillingRule['closeDay']): CloseDay {
+  return value == null ? 'eom' : value;
+}
+
 function todayYmd(): string {
   const d = new Date();
   const y = d.getFullYear();
@@ -51,6 +70,7 @@ function defaultDraft(projectId: string, deviceId: string): DraftPlaylist {
     revision: 1,
     publishedRevision: null,
     items: STANDARD_CONTENTS.map((item) => ({ ...item })),
+    observationIds: normalizeObservationIds(undefined),
     folders: [
       { id: 'f_normal', name: '通常配信', parentId: null, color: '#3d7ee0', itemIds: ['clock', 'observation', 'wbgt', 'forecast'] },
       { id: 'f_tue', name: '火曜日専用', parentId: null, color: '#c9893a', itemIds: ['wbgt', 'clock'] },
@@ -85,7 +105,17 @@ function defaultDraft(projectId: string, deviceId: string): DraftPlaylist {
 function loadStore(): Store {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as Store;
+    if (raw) {
+      const stored = JSON.parse(raw) as Store;
+      for (const rule of stored.billingRules) {
+        if (rule.closeDay == null && rule.id === 'bill_rule_demo_01') rule.closeDay = 20;
+      }
+      const sample = (seed.billingRules as BillingRule[]).find((rule) => rule.id === 'bill_rule_demo_02');
+      if (sample && !stored.billingRules.some((rule) => rule.id === sample.id)) {
+        stored.billingRules.push(sample);
+      }
+      return stored;
+    }
   } catch {
     /* ignore */
   }
@@ -126,6 +156,81 @@ export function createMockAdapter(): DataPort {
     },
     async listBillingRules() {
       return loadStore().billingRules;
+    },
+
+    async createCompany(name) {
+      const s = loadStore();
+      const company: Company = {
+        id: `co_${Date.now()}`,
+        code: nextCode('CL', s.companies.map((c) => c.code)),
+        name: name.trim(),
+      };
+      s.companies.push(company);
+      saveStore(s);
+      return company;
+    },
+
+    async createBranch(companyId, name) {
+      const s = loadStore();
+      const branch: Branch = {
+        id: `br_${Date.now()}`,
+        code: nextCode('BR', s.branches.map((b) => b.code)),
+        companyId,
+        name: name.trim(),
+      };
+      s.branches.push(branch);
+      saveStore(s);
+      return branch;
+    },
+
+    async createProject(input) {
+      const s = loadStore();
+      const project: Project = {
+        id: `pj_${Date.now()}`,
+        code: nextCode('PJ', s.projects.map((p) => p.code)),
+        companyId: input.companyId,
+        branchId: input.branchId,
+        name: input.name.trim(),
+        siteName: input.siteName.trim(),
+        address: input.siteName.trim(),
+        regionLabel: '',
+        lifecycle: 'draft',
+        manageTokenHint: newToken(),
+      };
+      s.projects.push(project);
+      saveStore(s);
+      return project;
+    },
+
+    async duplicateProject(projectId) {
+      const s = loadStore();
+      const source = s.projects.find((p) => p.id === projectId);
+      if (!source) throw new Error('案件が見つかりません');
+      const project: Project = {
+        ...source,
+        id: `pj_${Date.now()}`,
+        code: nextCode('PJ', s.projects.map((p) => p.code)),
+        name: `${source.name}（複製）`,
+        lifecycle: 'draft',
+        manageTokenHint: newToken(),
+      };
+      s.projects.push(project);
+      saveStore(s);
+      return project;
+    },
+
+    async endProject(projectId) {
+      const s = loadStore();
+      const project = s.projects.find((p) => p.id === projectId);
+      if (!project) return { ok: false, message: '案件が見つかりません' };
+      const active = s.loans.some((l) => l.projectId === project.id && l.active);
+      if (active) {
+        return { ok: false, message: '貸出中の機器があるため、顧客URLは維持したまま終了できません' };
+      }
+      project.lifecycle = 'ended';
+      project.manageTokenHint = '';
+      saveStore(s);
+      return { ok: true, message: `${project.code} を終了し、顧客URLを失効しました` };
     },
 
     async getDashboard(): Promise<DashboardStats> {
@@ -198,10 +303,6 @@ export function createMockAdapter(): DataPort {
 
     async previewInvoiceLines(year, month) {
       const s = loadStore();
-      const pad = String(month).padStart(2, '0');
-      const periodStart = `${year}-${pad}-01`;
-      const lastDay = new Date(year, month, 0).getDate();
-      const periodEnd = `${year}-${pad}-${String(lastDay).padStart(2, '0')}`;
       const lines: InvoiceLineDraft[] = [];
 
       for (const loan of s.loans) {
@@ -210,10 +311,13 @@ export function createMockAdapter(): DataPort {
         const device = s.devices.find((d) => d.id === loan.deviceId);
         if (!project || !device) continue;
         const rule = s.billingRules.find((r) => r.companyId === project.companyId);
+        const window = billingWindow(year, month, asCloseDay(rule?.closeDay));
+        const lastDay = new Date(year, month, 0).getDate();
         const start = loan.billingStartAt || loan.shippedAt;
-        const end = loan.billingEndAt || periodEnd;
-        const clipStart = start > periodStart ? start : periodStart;
-        const clipEnd = end < periodEnd ? end : periodEnd;
+        const end = loan.billingEndAt || window.end;
+        const clipStart = start > window.start ? start : window.start;
+        const clipEnd = end < window.end ? end : window.end;
+        if (clipStart > clipEnd) continue;
 
         if (!rule || !rule.confirmed) {
           lines.push({
@@ -292,6 +396,7 @@ export function createMockAdapter(): DataPort {
       }
       const draft = structuredClone(s.drafts[key]);
       draft.items = alignCatalog(draft.items);
+      draft.observationIds = normalizeObservationIds(draft.observationIds);
       if (!draft.schedule.some((block) => block.weekdays && block.weekdays.length > 0)) {
         const sample = defaultDraft(projectId, deviceId);
         draft.folders = sample.folders;
@@ -336,7 +441,9 @@ export function createMockAdapter(): DataPort {
         d.publishedRevision = d.revision;
         return d;
       }
-      return structuredClone(draft);
+      const published = structuredClone(draft);
+      published.observationIds = normalizeObservationIds(published.observationIds);
+      return published;
     },
   };
 }

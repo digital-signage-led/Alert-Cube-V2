@@ -80,6 +80,36 @@ export function isEnabled(item: ContentItem): boolean {
   return item.enabled !== false;
 }
 
+/** 気象観測の面。お客様アカウントでは、この一覧から減らす・戻す。 */
+export const OBSERVATION_ELEMENTS = [
+  { id: 'weather', label: '天気', short: '天気', value: '晴' },
+  { id: 'temp', label: '気温（現在）', short: '気温', value: '31', unit: '℃' },
+  { id: 'rain', label: '降水量（10分値）', short: '降水', value: '0.0', unit: 'mm' },
+  { id: 'wdir', label: '風向', short: '風向', value: '南' },
+  { id: 'wind', label: '風速', short: '風速', value: '3', unit: 'm/s' },
+  { id: 'humi', label: '湿度', short: '湿度', value: '62', unit: '%' },
+  { id: 'pres', label: '気圧', short: '気圧', value: '1013', unit: 'hPa' },
+  { id: 'tmaxmin', label: '最高気温 / 最低気温', short: '最高/最低', value: '32/24', unit: '℃' },
+  { id: 'gust', label: '最大瞬間風速', short: '瞬間', value: '6.0', unit: 'm/s' },
+] as const;
+
+export type ObservationElementId = (typeof OBSERVATION_ELEMENTS)[number]['id'];
+
+const OBSERVATION_ID_SET = new Set<string>(OBSERVATION_ELEMENTS.map((element) => element.id));
+
+/** 未設定は9項目すべて。並びはカタログ順。カタログ外のIDは捨てる。 */
+export function normalizeObservationIds(ids: string[] | undefined): ObservationElementId[] {
+  const source = ids ?? OBSERVATION_ELEMENTS.map((element) => element.id);
+  const seen = new Set<string>();
+  const kept: ObservationElementId[] = [];
+  for (const id of source) {
+    if (!OBSERVATION_ID_SET.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    kept.push(id as ObservationElementId);
+  }
+  return OBSERVATION_ELEMENTS.map((element) => element.id).filter((id) => seen.has(id));
+}
+
 /** Keep a saved draft, and add catalog rows that were not in it yet. */
 export function alignCatalog(items: ContentItem[]): ContentItem[] {
   const catalog = new Map(STANDARD_CONTENTS.map((entry) => [entry.id, entry]));

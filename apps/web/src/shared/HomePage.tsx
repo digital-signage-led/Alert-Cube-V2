@@ -22,7 +22,7 @@ export function HomePage() {
           </div>
           <span>開く</span>
         </Link>
-        <Link className="work" to="/manage/PJ-9001">
+        <Link className="work" to="/manage/PJ-9001?k=demo-token-pj9001-not-secret">
           <div className="work-mark">表示</div>
           <div>
             <strong>現場の表示を直す</strong>

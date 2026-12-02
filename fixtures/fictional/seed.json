@@ -111,7 +111,20 @@
       "includeStart": true,
       "includeEnd": true,
       "taxNote": "税区分は未確定（表示のみ）",
-      "confirmed": false
+      "confirmed": false,
+      "closeDay": 20
+    },
+    {
+      "id": "bill_rule_demo_02",
+      "companyId": "co_demo_02",
+      "monthlyYen": 28000,
+      "dayCountMode": "calendar",
+      "fixedDays": 30,
+      "includeStart": true,
+      "includeEnd": true,
+      "taxNote": "税区分は未確定（表示のみ）",
+      "confirmed": false,
+      "closeDay": "eom"
     }
   ]
 }
